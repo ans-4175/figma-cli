@@ -23,6 +23,7 @@ quota there is).
 | Team folders / folder preview | `team folders <team-url\|id>` / `folder meta <folder-url\|id>` | v2; preview needs `folder_metadata:read` |
 | Collaboration context | `comments` / `versions` / `dev-resources` | Tier 2–3, looser quotas |
 | Reply to a comment thread | `comments reply --comment-id ID --message-file F <url>` | Only REST write; `file_comments:write`; approval first |
+| Read or edit a Figma Spec | MCP `use_figma` + `figma.spec.*` | REST sees `SPEC_BLOCK` shells only; no spec text |
 | MCP setup / capabilities | `mcp login`, then `mcp tools --json` | Foreground OAuth consent first; no PAT fallback |
 | Setup health check | `doctor` | Token, daemon, REST |
 
@@ -48,6 +49,49 @@ Never send credentials to an LLM, research provider, source control, or logs.
 | Read file metadata, structure, text and styles | REST (`understand`/`file`/`node`/`components` + `--token-file`) — default | REST and MCP have separate limits; cache and batch relevant nodes. Check applicable file/plan limits, never infer a global quota from file Role. |
 | REST is insufficient for implementation context | MCP reads sparingly, subject to host policy | Prefer user-supplied images; hosts may prohibit `get_screenshot`. Request `excludeScreenshot:true` where supported. |
 | Edit canvas (create/modify frames, components, pages) | MCP write tools (`use_figma`, ...) ONLY with explicit user/admin approval per change | Writes are exempt from MCP rate limits today (beta free; docs say it will become usage-based paid) — approval gates blast radius, not quota. |
+| Read or edit a Figma Spec (`SPEC_BLOCK`) | MCP `use_figma` with skill `figma-spec` | REST returns the node name and empty children. The markdown is not in the file JSON. |
+
+## Figma Specs (`SPEC_BLOCK`)
+
+A Spec in the Layers panel is not a design component. It is a
+`SPEC_BLOCK` document whose body is GitHub-Flavored Markdown. Specs are in
+open beta. There is no dedicated `figma-cli` subcommand; use MCP.
+
+`understand` and `node` can name the node (`type: SPEC_BLOCK`) but cannot
+read or edit its text. Do not reconstruct the spec from those empty children,
+and do not edit ordinary canvas text as a fallback.
+
+Load Figma's `figma-spec` skill from `figma/mcp-server-guide` before the first
+spec call. Pass `skillNames: "figma-spec"` (or `resource:figma-spec` when
+loaded as an MCP resource). Check `figma.spec` is defined; if it is missing,
+Specs is not enabled for that file's plan — stop.
+
+Resolve a URL `node-id` with `figma.getNodeByIdAsync`. Require
+`type === "SPEC_BLOCK"` and `specBlockType === "DOCUMENT"`, then pass that
+id as `specNodeId` on every call.
+
+```js
+const before = await figma.spec.getContent({ specNodeId })
+// body is before.markdown, not before.content
+await figma.spec.editContent({
+  specNodeId,
+  edits: [{ oldText: "exact unique span", newText: "replacement" }],
+})
+const comment = await figma.spec.comments.create({
+  specNodeId,
+  anchorText: "exact rendered sentence, no markdown prefixes",
+  message: "Comment body.",
+})
+```
+
+- Read with `getContent`. Page long specs with `offset` and `maxLines`.
+- Edit with `editContent`. Each `oldText` must match exactly once. Use
+  `setContent` only for an empty draft or an explicit full replacement.
+- Prefer `figma.spec.comments.create` when the requester asks for a comment.
+  `anchorText` is rendered text, not markdown. Keep existing
+  `[comment:<uuid>]...[/comment:<uuid>]` markers intact.
+- Creating or editing needs edit access and remote MCP OAuth. A PAT is not
+  enough. Do not write a spec without explicit approval.
 
 Agents must never run `mcp login`, `mcp reset`, or `mcp config` themselves
 (admin actions), never expose or copy tokens, and never bypass 403/429.

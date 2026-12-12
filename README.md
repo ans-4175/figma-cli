@@ -20,6 +20,7 @@
 - **Find the right file.** List the files and folders in a team or project when all you have is "it's somewhere in the Marketing folder".
 - **Dev handoff links.** Pull the Storybook / docs / code links attached to a design.
 - **Edit the canvas (advanced, optional).** With the MCP setup below, an agent can use Figma's own remote tools — and, where your plan and permissions allow, create or change things on the canvas. Always with your approval.
+- **Read or update a Figma Spec.** A Spec layer is markdown, not a design component. REST cannot see its text. An agent with MCP login can read and, with your OK, comment on or edit it. See `figma-cli --skills`.
 
 ---
 

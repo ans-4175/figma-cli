@@ -36,6 +36,9 @@ func TestEmbeddedSkillReleaseGuidance(t *testing.T) {
 		"A pin is approximate",
 		"ONLY when the requester asks (opt-in)",
 		"the API has no resolve",
+		"Figma Specs (`SPEC_BLOCK`)",
+		"figma.spec.getContent",
+		"figma.spec.comments.create",
 	} {
 		if !strings.Contains(skillMD, required) {
 			t.Errorf("embedded skill missing %q", required)
