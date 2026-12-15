@@ -59,8 +59,8 @@ func parseFigmaRef(rawURL, fileKey, nodeID string) (figmaRef, error) {
 		if m := reFile.FindStringSubmatch(s); m != nil {
 			ref.FileKey = m[1]
 		}
-		if n := reNode.FindStringSubmatch(s); n != nil && ref.NodeID == "" {
-			ref.NodeID = n[1] + ":" + n[2] // an explicit -n wins over the URL's node-id
+		if n := reNode.FindStringSubmatch(s); n != nil {
+			ref.NodeID = n[1] + ":" + n[2]
 		}
 		if ref.FileKey == "" && !strings.Contains(s, "figma.com") {
 			ref.FileKey = s // anggap bare fileKey

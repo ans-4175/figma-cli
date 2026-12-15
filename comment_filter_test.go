@@ -93,14 +93,24 @@ func TestFilterEmptyIsNotError(t *testing.T) {
 	}
 }
 
-func TestExplicitNodeWinsOverURL(t *testing.T) {
+func TestResolveRefNodePrecedence(t *testing.T) {
 	u := "https://www.figma.com/design/AbC123/x?node-id=979-8634"
-	ref, err := parseFigmaRef(u, "", "576-10540")
-	if err != nil || ref.FileKey != "AbC123" || ref.NodeID != "576:10540" {
-		t.Fatalf("got %+v %v", ref, err)
+	cases := []struct {
+		flag string
+		args []string
+		want string
+	}{
+		{"576-10540", []string{u}, "576:10540"},       // explicit -n wins over the URL
+		{"", []string{u}, "979:8634"},                 // URL node-id without -n
+		{"", []string{u, "--depth", "8"}, "979:8634"}, // trailing flags are not a node id
+		{"", []string{"AbC123", "1-2"}, "1:2"},        // positional node with a bare file key
+		{"", []string{u, "1:2"}, "979:8634"},          // old behaviour: URL beats positional
 	}
-	ref, _ = parseFigmaRef(u, "", "")
-	if ref.NodeID != "979:8634" {
-		t.Fatalf("URL node-id must still apply without -n, got %+v", ref)
+	for _, c := range cases {
+		rf := &restFlags{nodeID: c.flag}
+		ref, err := rf.resolveRef(c.args)
+		if err != nil || ref.NodeID != c.want {
+			t.Fatalf("flag=%q args=%v: got %+v %v, want %s", c.flag, c.args, ref, err, c.want)
+		}
 	}
 }

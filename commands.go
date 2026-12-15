@@ -42,18 +42,22 @@ func newRestFlags(fs *flag.FlagSet) *restFlags {
 func (rf *restFlags) resolveRef(args []string) (figmaRef, error) {
 	raw := rf.url
 	fk := rf.fileKey
-	nid := rf.nodeID
+	nid := ""
 	if len(args) > 0 {
 		if raw == "" && strings.Contains(args[0], "figma.com") {
 			raw = args[0]
 		} else if fk == "" {
 			fk = args[0]
 		}
-		if len(args) > 1 && nid == "" {
+		if len(args) > 1 && !strings.HasPrefix(args[1], "-") {
 			nid = args[1]
 		}
 	}
-	return parseFigmaRef(raw, fk, nid)
+	ref, err := parseFigmaRef(raw, fk, nid)
+	if err == nil && strings.TrimSpace(rf.nodeID) != "" {
+		ref.NodeID = strings.Replace(strings.TrimSpace(rf.nodeID), "-", ":", 1) // explicit -n wins over URL/positional
+	}
+	return ref, err
 }
 
 // ---- figma-cli understand ----
