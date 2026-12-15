@@ -335,6 +335,21 @@ func cmdComments(args []string) error {
 	if err != nil {
 		return err
 	}
+	// -n given explicitly: keep only comments pinned to that node or its descendants (+ their replies).
+	// A node-id that only comes from the URL keeps the old file-wide behaviour.
+	if strings.TrimSpace(rf.nodeID) != "" {
+		nodesRaw, err := figmaAPI("/v1/files/"+ref.FileKey+"/nodes", token, toURLValues(map[string][]string{"ids": {ref.NodeID}}))
+		if err != nil {
+			return err
+		}
+		ids, err := subtreeIDs(nodesRaw, ref.NodeID)
+		if err != nil {
+			return err
+		}
+		if raw, err = filterCommentsByNodes(raw, ids); err != nil {
+			return err
+		}
+	}
 	if rf.jsonOut {
 		fmt.Println(string(raw))
 		return nil
