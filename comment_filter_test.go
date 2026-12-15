@@ -92,3 +92,15 @@ func TestFilterEmptyIsNotError(t *testing.T) {
 		t.Fatalf("empty input: %v %s", err, raw)
 	}
 }
+
+func TestExplicitNodeWinsOverURL(t *testing.T) {
+	u := "https://www.figma.com/design/AbC123/x?node-id=979-8634"
+	ref, err := parseFigmaRef(u, "", "576-10540")
+	if err != nil || ref.FileKey != "AbC123" || ref.NodeID != "576:10540" {
+		t.Fatalf("got %+v %v", ref, err)
+	}
+	ref, _ = parseFigmaRef(u, "", "")
+	if ref.NodeID != "979:8634" {
+		t.Fatalf("URL node-id must still apply without -n, got %+v", ref)
+	}
+}
